@@ -250,3 +250,12 @@ def cerrar_sesion(actual=Depends(get_sesion_actual), db: Session = Depends(get_d
     db.delete(sesion)
     db.commit()
     return {"mensaje": "Sesión cerrada correctamente."}
+
+# --- MÓDULO ESCROW, DATOS BANCARIOS Y MÉTRICAS (PARCIAL 2) ---
+from escrow_router import router as escrow_router, cargar_datos_escrow_prueba
+
+Base.metadata.create_all(bind=engine)
+with SessionLocal() as _db:
+    cargar_datos_escrow_prueba(_db)
+
+app.include_router(escrow_router)
