@@ -1,138 +1,122 @@
-import React, { useState } from 'react';
-import {
-  View, Text, Pressable, Modal, Animated, LayoutAnimation, Platform, UIManager,
-  ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useRef, useState } from 'react';
+import { Animated, LayoutAnimation, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Logo from '../components/Logo';
-import Field from '../components/Field';
-import Banner from '../components/Banner';
+import { Banner, Button, ConfirmModal, FadeIn, Field, InfoBox, RowLink, Screen } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { colors } from '../theme';
-
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
+import { AuthAPI } from '../api/endpoints';
+import { colors, radius } from '../theme';
 
 export default function ProfileScreen({ navigation }) {
-  const { user, updateUsername, signOut } = useAuth();
+  const { user, logout, updateUser } = useAuth();
+  const isLawyer = user.rol === 'abogado';
+
   const [open, setOpen] = useState(false);
-  const [newName, setNewName] = useState('');
+  const [nuevo, setNuevo] = useState('');
   const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState({ type: '', message: '' });
+  const [msg, setMsg] = useState({ type: null, text: '' });
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const rot = useRef(new Animated.Value(0)).current;
 
   const toggle = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    Animated.timing(rot, { toValue: open ? 0 : 1, duration: 220, useNativeDriver: true }).start();
     setOpen((o) => !o);
-    setResult({ type: '', message: '' });
+    setMsg({ type: null, text: '' });
   };
 
-  const save = async () => {
-    if (!newName.trim()) {
-      setResult({ type: 'error', message: 'Introduce un nuevo nombre de usuario.' });
-      return;
-    }
+  const saveUsername = async () => {
+    const value = nuevo.trim();
+    if (!value) return setMsg({ type: 'error', text: 'Escribe el nuevo nombre de usuario.' });
+    if (value === user.username) return setMsg({ type: 'error', text: 'El nombre de usuario es el mismo que el actual.' });
     setSaving(true);
+    setMsg({ type: null, text: '' });
     try {
-      const data = await updateUsername(newName); // PATCH /api/auth/username
-      setResult({ type: 'success', message: `${data.mensaje} Nuevo usuario: ${data.username}` });
-      setNewName('');
+      const res = await AuthAPI.changeUsername(value); // PATCH /auth/username
+      updateUser({ username: res.username });
+      setNuevo('');
+      setMsg({ type: 'success', text: res.mensaje || 'Nombre de usuario actualizado.' });
     } catch (e) {
-      setResult({ type: 'error', message: e.message });
+      setMsg({ type: 'error', text: e.message });
     } finally {
       setSaving(false);
     }
   };
 
+  const rotate = rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Logo />
+    <Screen edges={['top']}>
+      <FadeIn>
+        {/* El nombre completo no es editable (viene de la creación de la cuenta en la sucursal) */}
+        <InfoBox label="Nombre completo" value={user.nombre_completo} />
 
-          <View style={[styles.card, { marginTop: 48 }]}>
-            <Text style={styles.label}>Nombre completo</Text>
-            <Text style={styles.value}>{user?.nombre_completo}</Text>
-          </View>
-
-          <View style={[styles.card, { marginTop: 14 }]}>
-            <Pressable style={styles.rowBetween} onPress={toggle}>
-              <View>
-                <Text style={styles.label}>Nombre de usuario</Text>
-                <Text style={styles.value}>{user?.username}</Text>
-              </View>
-              <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color="#222" />
-            </Pressable>
-
-            {open && (
-              <View style={{ marginTop: 14 }}>
-                <Field
-                  label="Nuevo nombre de usuario"
-                  placeholder="Introduce un nuevo nombre de usuario"
-                  leftIcon="person-outline"
-                  value={newName}
-                  onChangeText={setNewName}
-                  inputStyle={{ fontSize: 12 }}
-                />
-                <Pressable style={styles.smallButton} onPress={save} disabled={saving}>
-                  {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.smallButtonText}>guardar cambios</Text>}
-                </Pressable>
-                <Banner type={result.type} message={result.message} />
-              </View>
-            )}
-          </View>
-
-          <Pressable style={[styles.card, styles.rowBetween, { marginTop: 14 }]} onPress={() => navigation.navigate('ChangePassword')}>
-            <Text style={styles.rowText}>Cambiar contraseña</Text>
-            <Ionicons name="chevron-forward" size={22} color="#222" />
-          </Pressable>
-
-          <Pressable style={[styles.card, styles.rowBetween, { marginTop: 14 }]} onPress={() => setConfirmLogout(true)}>
-            <Text style={styles.rowText}>Cerrar sesión</Text>
-            <Ionicons name="chevron-forward" size={22} color="#222" />
-          </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      <Modal visible={confirmLogout} transparent animationType="fade" onRequestClose={() => setConfirmLogout(false)}>
-        <View style={styles.overlay}>
-          <View style={styles.dialog}>
-            <Text style={styles.dialogTitle}>¿Estás seguro que deseas cerrar sesión?</Text>
-            <View style={styles.dialogActions}>
-              <Pressable onPress={() => setConfirmLogout(false)}>
-                <Text style={styles.dialogAction}>Continuar en AbogadosYA</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setConfirmLogout(false);
-                  signOut();
-                }}
-              >
-                <Text style={styles.dialogAction}>Cerrar sesión</Text>
-              </Pressable>
+        <View style={styles.box}>
+          <Pressable onPress={toggle} style={styles.accHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.label}>Nombre de usuario</Text>
+              <Text style={styles.value}>{user.username}</Text>
             </View>
-          </View>
+            <Animated.View style={{ transform: [{ rotate }] }}>
+              <Ionicons name="chevron-down" size={20} color={colors.strong} />
+            </Animated.View>
+          </Pressable>
+
+          {open && (
+            <FadeIn distance={6}>
+              <Field
+                label="Nuevo nombre de usuario"
+                icon="person-outline"
+                placeholder="Introduce un nuevo nombre de usuario"
+                value={nuevo}
+                onChangeText={setNuevo}
+                style={{ marginTop: 12, marginBottom: 10 }}
+              />
+              <View style={styles.saveRow}>
+                <Banner type={msg.type} text={msg.text} style={{ flex: 1, paddingRight: 8 }} />
+                <Button title="guardar cambios" onPress={saveUsername} loading={saving} />
+              </View>
+            </FadeIn>
+          )}
         </View>
-      </Modal>
-    </SafeAreaView>
+
+        <RowLink title="Cambiar contraseña" onPress={() => navigation.navigate('CambiarPassword')} />
+        <RowLink title="Cerrar sesión" onPress={() => setConfirmLogout(true)} />
+
+        {isLawyer && (
+          <RowLink
+            title="Agregar o editar datos bancarios"
+            style={{ marginTop: 14 }}
+            onPress={() => navigation.navigate('DatosBancarios')}
+          />
+        )}
+      </FadeIn>
+
+      <ConfirmModal
+        visible={confirmLogout}
+        title="¿Estás seguro que deseas cerrar sesión?"
+        cancelText="Continuar en AbogadosYA"
+        confirmText="Cerrar sesión"
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={() => {
+          setConfirmLogout(false);
+          logout();
+        }}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.white },
-  content: { padding: 24 },
-  card: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 18, backgroundColor: colors.white },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontSize: 14, fontWeight: '700', color: colors.label },
-  value: { marginTop: 6, fontSize: 14, color: '#333' },
-  rowText: { fontSize: 14, fontWeight: '600', color: colors.label },
-  smallButton: { alignSelf: 'flex-end', marginTop: 10, backgroundColor: colors.primary, borderRadius: 6, paddingVertical: 7, paddingHorizontal: 12, minWidth: 110, alignItems: 'center' },
-  smallButtonText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', paddingHorizontal: 24 },
-  dialog: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 18 },
-  dialogTitle: { fontSize: 17, color: colors.text, marginBottom: 26 },
-  dialogActions: { flexDirection: 'row', justifyContent: 'space-between' },
-  dialogAction: { fontSize: 16, color: colors.primary, fontWeight: '500' },
+  box: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  accHeader: { flexDirection: 'row', alignItems: 'center' },
+  label: { fontSize: 13, fontWeight: '700', color: colors.strong },
+  value: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  saveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

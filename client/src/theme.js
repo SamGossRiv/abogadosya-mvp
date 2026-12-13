@@ -1,15 +1,20 @@
 export const colors = {
-  primary: '#121D3A', // botones y similares
-  welcome: '#444444', // "Te damos la bienvenida"
-  logo: '#1D3461',
-  text: '#1A1A1A',
-  label: '#111111',
-  placeholder: '#9A9A9A',
-  inputBg: '#F1F1F1',
-  border: '#DEDEDE',
-  inactive: '#8A8A8A',
+  primary: '#121D3A', // botones, tab activo
+  danger: '#FF4A4A', // advertencias / errores
+  muted: '#727272', // textos suaves
+  strong: '#303030', // textos fuertes
+  success: '#189F4A', // confirmaciones / montos
+  // Tomados de las pantallas:
+  bg: '#FFFFFF',
+  border: '#E3E3E3',
+  inputBg: '#F0F0F0',
+  placeholder: '#9B9B9B',
+  inactive: '#8E8E8E',
+  logo: '#1F3C6E',
+  disabledBtn: '#8C93A3',
+  secondaryBtn: '#E6E6E6',
+  overlay: 'rgba(0,0,0,0.35)',
   white: '#FFFFFF',
-  error: '#FF5A5F',
-  success: '#2E9E5B',
-  overlay: 'rgba(255,255,255,0.75)',
 };
+
+export const radius = { sm: 6, md: 10, lg: 14 };

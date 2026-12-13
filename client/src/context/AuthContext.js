@@ -1,45 +1,67 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
-import * as api from "../api";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import * as SecureStore from "expo-secure-store";
+import { AuthAPI } from "../api/endpoints";
+import { setToken, setUnauthorizedHandler } from "../api/client";
 
+const TOKEN_KEY = "abogadosya_token";
 const AuthContext = createContext(null);
-export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null); // respuesta completa del login
   const [user, setUser] = useState(null);
+  const [booting, setBooting] = useState(true);
 
-  const signIn = useCallback(async (username, password) => {
-    const data = await api.login(username.trim(), password);
-    api.setAccessToken(data.access_token);
-    setSession(data);
-    setUser(data.usuario);
-    return data;
-  }, []);
-
-  const signOut = useCallback(() => {
-    api.setAccessToken(null);
-    setSession(null);
+  const logout = useCallback(async () => {
+    setToken(null);
     setUser(null);
+    try {
+      await SecureStore.deleteItemAsync(TOKEN_KEY);
+    } catch {}
   }, []);
 
-  const updateUsername = useCallback(async (nuevo) => {
-    const data = await api.changeUsername(nuevo.trim());
-    setUser((u) => ({ ...u, username: data.username }));
-    return data;
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    (async () => {
+      try {
+        const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+        if (saved) {
+          setToken(saved);
+          setUser(await AuthAPI.me()); // GET /auth/me
+        }
+      } catch {
+        setToken(null);
+      } finally {
+        setBooting(false);
+      }
+    })();
+  }, [logout]);
+
+  const login = useCallback(async (username, password) => {
+    const data = await AuthAPI.login(username, password);
+    setToken(data.access_token);
+    try {
+      await SecureStore.setItemAsync(TOKEN_KEY, data.access_token);
+    } catch {}
+    setUser(data.usuario);
+    return data.usuario;
   }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        session,
-        user,
-        isSignedIn: !!session,
-        signIn,
-        signOut,
-        updateUsername,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const updateUser = useCallback(
+    (patch) => setUser((u) => (u ? { ...u, ...patch } : u)),
+    [],
   );
+
+  const value = useMemo(
+    () => ({ user, booting, login, logout, updateUser }),
+    [user, booting, login, logout, updateUser],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+export const useAuth = () => useContext(AuthContext);
