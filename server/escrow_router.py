@@ -32,8 +32,10 @@ class CuentaFondosDB(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     numero_cuenta_fondos = Column(String, unique=True, index=True, nullable=False)
-    cliente_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False)
-    abogado_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False)
+    cliente_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False),
+    cliente_nombre=Column(String, nullable=True),
+    abogado_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False),
+    abogado_nombre=Column(String, nullable=True),
     cantidad_retenida = Column(Float, default=0.0)
     estado = Column(String, default="PENDIENTE")  # PENDIENTE | RETENIDO | LIBERADO
     fecha_actualizacion = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -224,7 +226,9 @@ def crear_cuenta_fondos(
     cuenta = CuentaFondosDB(
         numero_cuenta_fondos=generar_numero_cuenta_unico(db),
         cliente_id=usuario.id,
+        cliente_nombre=usuario.nombre_completo,
         abogado_id=abogado.id,
+        abogado_nombre=abogado.nombre_completo,
         cantidad_retenida=payload.cantidad_retenida,
         estado=estado_inicial,
     )
