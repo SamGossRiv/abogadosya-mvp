@@ -21,7 +21,7 @@ export default function FundsListScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(
-    async () => setCuentas(await cargarCuentas(user)),
+    async () => setCuentas(await cargarCuentas()),
     [user],
   );
   useFocusEffect(

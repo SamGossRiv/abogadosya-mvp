@@ -20,11 +20,7 @@ import {
   Spinner,
 } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
-import {
-  cargarCuentas,
-  getCuenta,
-  liberarFondos,
-} from "../services/fondosService";
+import { liberarFondos, obtenerCuentaFondos } from "../services/fondosService";
 import { EMPRESA } from "../config";
 import { formatBs } from "../utils";
 import { colors, radius } from "../theme";
@@ -40,7 +36,7 @@ export default function FundsDetailScreen({ route, navigation }) {
   const [error, setError] = useState("");
 
   const loadLocal = useCallback(
-    () => getCuenta(cuentaId).then((c) => c && setCuenta(c)),
+    () => obtenerCuentaFondos(cuentaId).then((c) => c && setCuenta(c)),
     [cuentaId],
   );
   useFocusEffect(
@@ -51,7 +47,6 @@ export default function FundsDetailScreen({ route, navigation }) {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await cargarCuentas(user);
     await loadLocal();
     setRefreshing(false);
   };

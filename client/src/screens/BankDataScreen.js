@@ -97,7 +97,7 @@ export default function BankDataScreen({ navigation }) {
     try {
       const res = registro
         ? await BancariosAPI.update(payload)
-        : await BancariosAPI.create(payload); // PATCH | POST
+        : await BancariosAPI.create(payload);
       setRegistro(res.datos_bancarios);
       setForm(toForm(res.datos_bancarios));
       setMode("saved");

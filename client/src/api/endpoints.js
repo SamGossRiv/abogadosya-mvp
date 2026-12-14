@@ -67,6 +67,7 @@ export const FondosAPI = {
       method: "PATCH",
       body: { accion: "liberar" },
     }),
+  getCuenta: (id) => request(`/cuentas-fondos/${id}`),
 
   // Se intenta y, si no existe, la app usa la caché local.
   listar: () => request("/cuentas-fondos"),

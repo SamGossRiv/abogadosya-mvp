@@ -15,8 +15,9 @@ import {
 import { useAuth } from "../context/AuthContext";
 import {
   buscarCuentaExistente,
+  cargarCuentas,
   crearCuentaFondos,
-  getCuenta,
+  obtenerCuentaFondos,
 } from "../services/fondosService";
 import { EMPRESA } from "../config";
 import { formatBs } from "../utils";
@@ -36,15 +37,19 @@ export default function ActivationScreen({ route, navigation }) {
 
   // Si el cliente ya activó una cuenta con este abogado, se reutiliza.
   useEffect(() => {
-    buscarCuentaExistente(user, abogado.abogado_id).then(
-      (c) => c && setCuenta(c),
+    cargarCuentas().then((cuentas) =>
+      cuentas.find((c) => c.abogado_id == abogado.abogado_id && setCuenta(c)),
     );
+    // buscarCuentaExistente(user, abogado.abogado_id).then(
+    //   (c) => c && setCuenta(c),
+    // );
   }, [user, abogado.abogado_id]);
 
   // Al volver de la pantalla de simulación se refleja el saldo depositado.
   useFocusEffect(
     useCallback(() => {
-      if (cuenta?.id) getCuenta(cuenta.id).then((c) => c && setCuenta(c));
+      if (cuenta?.id)
+        obtenerCuentaFondos(cuenta.id).then((c) => c && setCuenta(c));
     }, [cuenta?.id]),
   );
 
@@ -52,7 +57,7 @@ export default function ActivationScreen({ route, navigation }) {
     setError("");
     setActivating(true);
     try {
-      setCuenta(await crearCuentaFondos(user, abogado)); // POST /cuentas-fondos
+      setCuenta(await crearCuentaFondos(abogado)); // POST /cuentas-fondos
     } catch (e) {
       setError(e.message);
     } finally {
