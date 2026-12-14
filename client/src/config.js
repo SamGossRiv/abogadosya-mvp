@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 // put here your local IP machine, e.g. 192.168.0.10
-const LAN_HOST = "";
+const LAN_HOST = "192.168.0.4";
 
 const HOST =
   LAN_HOST || Platform.select({ android: "10.0.2.2", default: "127.0.0.1" });

@@ -32,13 +32,14 @@ class CuentaFondosDB(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     numero_cuenta_fondos = Column(String, unique=True, index=True, nullable=False)
-    cliente_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False),
-    cliente_nombre=Column(String, nullable=True),
-    abogado_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False),
-    abogado_nombre=Column(String, nullable=True),
+    cliente_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False)
+    cliente_nombre=Column(String, nullable=True)
+    abogado_id = Column(Integer, ForeignKey(UsuarioDB.id), nullable=False)
+    abogado_nombre=Column(String, nullable=True)
     cantidad_retenida = Column(Float, default=0.0)
     estado = Column(String, default="PENDIENTE")  # PENDIENTE | RETENIDO | LIBERADO
     fecha_actualizacion = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    telefono_abogado = Column(Integer, nullable=True)
 
 
 class FeedbackDB(Base):
@@ -221,6 +222,7 @@ def crear_cuenta_fondos(
     abogado = db.query(UsuarioDB).filter(UsuarioDB.id == payload.abogado_id).first()
     if not abogado or abogado.rol != "abogado":
         raise HTTPException(status_code=404, detail="El abogado seleccionado no existe")
+    datos_bancarios = db.query(DatosBancariosDB).filter(DatosBancariosDB.abogado_id == payload.abogado_id).first()
 
     estado_inicial = "RETENIDO" if payload.cantidad_retenida > 0 else "PENDIENTE"
     cuenta = CuentaFondosDB(
@@ -231,6 +233,7 @@ def crear_cuenta_fondos(
         abogado_nombre=abogado.nombre_completo,
         cantidad_retenida=payload.cantidad_retenida,
         estado=estado_inicial,
+        telefono_abogado=datos_bancarios.telefono
     )
     db.add(cuenta)
     db.commit()
