@@ -298,6 +298,26 @@ def obtener_cuentas_fondos(
         cuentas = db.query(CuentaFondosDB).filter(CuentaFondosDB.cliente_id == usuario.id).all()
     return cuentas
 
+# Obtener cuenta de fondos by id
+@router.get("/cuentas-fondos/{cuenta_id}")
+def obtener_cuenta_fondos_por_id(
+    cuenta_id: int,
+    actual=Depends(get_sesion_actual),
+    db: Session = Depends(get_db),
+):
+    usuario = resolver_usuario(actual, db)
+    query = db.query(CuentaFondosDB).filter(CuentaFondosDB.id == cuenta_id)
+    if usuario.rol == "abogado":
+        query = query.filter(CuentaFondosDB.abogado_id == usuario.id)
+    elif usuario.rol == "cliente":
+        query = query.filter(CuentaFondosDB.cliente_id == usuario.id)
+    else:
+        raise HTTPException(status_code=403, detail="No tienes permisos para consultar esta cuenta de fondos.")
+    cuenta = query.first()
+    if not cuenta:
+        raise HTTPException(status_code=404, detail="Cuenta de fondos no encontrada.")
+    return cuenta
+
 
 # 7) Captura de feedback real (Rúbrica: 10 pts)
 @router.post("/feedback", status_code=status.HTTP_201_CREATED)
