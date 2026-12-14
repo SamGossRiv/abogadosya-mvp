@@ -43,7 +43,7 @@ Primer incremento funcional de **AbogadosYA** para el Primer Parcial de Práctic
 6. Iniciar el servidor de desarrollo:
 
    ```bash
-   fastapi dev main.py
+   fastapi dev main.py (comando alternativo para aceptar cualquier trafico y evitar denegaciones de acceso a la api desde el frontend: "fastapi dev main.py --host 0.0.0.0")
    ```
 
    - API: `http://127.0.0.1:8000`
