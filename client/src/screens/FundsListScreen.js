@@ -37,9 +37,7 @@ export default function FundsListScreen({ navigation }) {
   };
 
   const nombre = (c) =>
-    isLawyer
-      ? c.meta?.cliente_nombre || `${c.cliente_nombre}`
-      : c.meta?.abogado_nombre || `${c.abogado_nombre}`;
+    isLawyer ? `${c.cliente_nombre}` : `${c.abogado_nombre}`;
 
   return (
     <Screen

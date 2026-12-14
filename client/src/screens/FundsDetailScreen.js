@@ -88,9 +88,6 @@ export default function FundsDetailScreen({ route, navigation }) {
 
   const liberada = cuenta.estado === "LIBERADO";
   const saldo = Number(cuenta.cantidad_retenida) || 0;
-  const telefono = cuenta.meta?.abogado_telefono
-    ? `+591 ${cuenta.meta.abogado_telefono}`
-    : "—";
 
   return (
     <Screen
@@ -127,10 +124,7 @@ export default function FundsDetailScreen({ route, navigation }) {
               <View style={[styles.box, { marginTop: 12 }]}>
                 <Info
                   label="Nombre de la persona relacionada"
-                  value={
-                    cuenta.meta?.cliente_nombre ||
-                    `Cliente #${cuenta.cliente_id}`
-                  }
+                  value={`${cuenta.cliente_nombre}`}
                   style={{ marginBottom: 0 }}
                 />
               </View>

@@ -1,6 +1,11 @@
-import { FondosAPI } from '../api/endpoints';
-import { MONTO_INICIAL_CUENTA } from '../config';
-import { getCuenta, listCuentasLocal, mergeRemote, saveCuenta } from '../storage/fondosCache';
+import { FondosAPI } from "../api/endpoints";
+import { MONTO_INICIAL_CUENTA } from "../config";
+import {
+  getCuenta,
+  listCuentasLocal,
+  mergeRemote,
+  saveCuenta,
+} from "../storage/fondosCache";
 
 /** Cliente activa una cuenta de fondos con un abogado (POST /cuentas-fondos). */
 export async function crearCuentaFondos(user, abogado) {
@@ -26,21 +31,30 @@ export async function liberarFondos(id) {
 
 export async function buscarCuentaExistente(user, abogadoId) {
   const all = await listCuentasLocal();
-  return all.find((c) => c.cliente_id === user.id && c.abogado_id === abogadoId) || null;
+  return (
+    all.find((c) => c.cliente_id === user.id && c.abogado_id === abogadoId) ||
+    null
+  );
 }
 
 /** Intenta sincronizar con el backend (si existe GET /cuentas-fondos) y filtra por rol. */
 export async function cargarCuentas(user) {
   try {
     const remote = await FondosAPI.listar();
-    const arr = Array.isArray(remote) ? remote : remote?.cuentas_fondos || remote?.cuentas || [];
+    const arr = Array.isArray(remote)
+      ? remote
+      : remote?.cuentas_fondos || remote?.cuentas || [];
     if (Array.isArray(arr) && arr.length) await mergeRemote(arr);
   } catch {
     // Endpoint no disponible: se usa la caché local.
   }
   const all = await listCuentasLocal();
   return all
-    .filter((c) => (user.rol === 'abogado' ? c.abogado_id === user.id : c.cliente_id === user.id))
+    .filter((c) =>
+      user.rol === "abogado"
+        ? c.abogado_id === user.id
+        : c.cliente_id === user.id,
+    )
     .sort((a, b) => b.id - a.id);
 }
 
